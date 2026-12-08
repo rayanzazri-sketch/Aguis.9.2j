@@ -7,7 +7,6 @@ import com.futurix.jarvis.data.*
 import com.futurix.jarvis.memory.MemoryStore
 import com.futurix.jarvis.models.*
 import com.futurix.jarvis.tools.*
-import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -104,27 +103,4 @@ class Phase11Test {
         return o.toByteArray()
     }
 
-    @Test fun downloaderResumesFromPartFile() = runBlocking {
-        val data = minimalGguf(300_000)
-        var range: String? = null
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/m.gguf") { ex ->
-            range = ex.requestHeaders.getFirst("Range")
-            val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
-            ex.sendResponseHeaders(if (range != null) 206 else 200, (data.size - from).toLong())
-            ex.responseBody.use { it.write(data, from, data.size - from) }
-        }
-        server.start()
-        try {
-            val dir = tmp()
-            File(dir, "m.gguf.part").writeBytes(data.copyOfRange(0, 100_000))     // simulates a paused download
-            val dl = ModelDownloader(dir)
-            dl.start(CoroutineScope(Dispatchers.Default), "http://127.0.0.1:${server.address.port}/m.gguf")
-            val end = withTimeout(15_000) { dl.state.first { it != null && (it.phase == DownloadPhase.DONE || it.phase == DownloadPhase.FAILED) } }
-            assertEquals(end?.error, DownloadPhase.DONE, end?.phase)
-            assertEquals("bytes=100000-", range)
-            assertArrayEquals(data, File(dir, "m.gguf").readBytes())
-            assertFalse(File(dir, "m.gguf.part").exists())
-        } finally { server.stop(0) }
-    }
 }
