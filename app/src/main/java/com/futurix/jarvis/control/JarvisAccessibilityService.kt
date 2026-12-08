@@ -69,9 +69,16 @@ class JarvisAccessibilityService : AccessibilityService() {
         f.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         return f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }
-    fun global(name: String): Boolean = performGlobalAction(when (name.lowercase()) {
-        "back" -> GLOBAL_ACTION_BACK; "home" -> GLOBAL_ACTION_HOME; "recents" -> GLOBAL_ACTION_RECENTS
-        "notifications" -> GLOBAL_ACTION_NOTIFICATIONS; else -> return false })
+    fun global(name: String): Boolean {
+        val action = when (name.lowercase()) {
+            "back" -> GLOBAL_ACTION_BACK
+            "home" -> GLOBAL_ACTION_HOME
+            "recents" -> GLOBAL_ACTION_RECENTS
+            "notifications" -> GLOBAL_ACTION_NOTIFICATIONS
+            else -> return false
+        }
+        return performGlobalAction(action)
+    }
 
     private suspend fun gesture(p: Path, ms: Long): Boolean {
         val done = CompletableDeferred<Boolean>()

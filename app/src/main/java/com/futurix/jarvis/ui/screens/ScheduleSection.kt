@@ -11,7 +11,8 @@ import com.futurix.jarvis.automation.ScheduleStore
 
 @Composable
 fun ScheduleSection() {
-    val store = remember { ScheduleStore(androidx.compose.ui.platform.LocalContext.current.applicationContext) }
+    val context = LocalContext.current
+    val store = remember(context) { ScheduleStore(context.applicationContext) }
     var items by remember { mutableStateOf(store.list()) }
     var name by remember { mutableStateOf("") }; var goal by remember { mutableStateOf("") }; var time by remember { mutableStateOf("08:00") }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
