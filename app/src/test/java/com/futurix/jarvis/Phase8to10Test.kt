@@ -14,7 +14,7 @@ class Phase8to10Test {
         val (c, o) = ShellRunner.run(sh, "echo hello", File(".")); assertEquals(0, c); assertEquals("hello", o.trim())
     }
     @Test fun shellTimeoutKillsProcess() = runBlocking {
-        val t = System.currentTimeMillis(); val (c, _) = ShellRunner.run(sh, "sleep 5", File("."), 300)
+        val t = System.currentTimeMillis(); val (c, _) = ShellRunner.run(sh, "exec sleep 5", File("."), 300)
         assertNotEquals(0, c); assertTrue(System.currentTimeMillis() - t < 4500)
     }
     @Test fun ruleCodecRoundTrip() {
