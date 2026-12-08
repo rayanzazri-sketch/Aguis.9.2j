@@ -1,0 +1,18 @@
+Continue JARVIS AI (Android / Kotlin / Jetpack Compose; Godot target 4.7; creator Ryan Futurix).
+
+READ FIRST: DEVELOPMENT_REPORT.md and BUILD.md. Inspect the whole project. Preserve all existing behaviour; do not recreate finished modules.
+
+CRITICAL FACT: all 12 phases are WRITTEN but the code has NEVER been compiled, unit-tested or run. No APK exists. Say so in every status report.
+
+STEP 1 (blocking): get a real build. Use GitHub Actions (.github/workflows/build.yml) or Android Studio with JDK 17.
+  Run `gradle testDebugUnitTest assembleDebug`. Fix every compile error and failing unit test. Do not delete tests to make them pass.
+STEP 2: native engine. Run scripts/fetch_llama_cpp.sh. If app/src/main/cpp/llama_jni.cpp does not match the fetched llama.h, adapt it
+  (keep: raw UTF-8 byte arrays across JNI, one model handle, fresh context per generate, cancel via the sink's return value).
+  Test with a small GGUF (for example a ~0.5B Q4 model) on a real arm64 phone.
+STEP 3: device test list, report each as PASS/FAIL honestly: chat streaming with an API key; GGUF import + download pause/resume; local generation;
+  agent task with approval dialog and notification; floating bubble, mic, TTS, Stop button; SAF import/export; notification reply suggestions and
+  "Approve & send"; memory screen; export/import of a conversation; theme switch; process death during an agent task.
+STEP 4: only then, make R8 the default (R8 is already switchable with -Pminify=true; CI makes a test APK), run the release build and re-test; add instrumented/UI tests; profile startup and memory.
+Remaining: local (GGUF) image input, hard-coded per-app flows, device testing of everything. Rounds 14-15 features are written but untested.
+
+Rules: never claim an untested feature works; no fake data; update DEVELOPMENT_REPORT.md; keep NEXT_PHASE_PROMPT.txt current; stop after each step and report.

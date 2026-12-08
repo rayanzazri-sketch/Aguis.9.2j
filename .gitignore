@@ -1,0 +1,9 @@
+*.iml
+.gradle/
+build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.idea/
+app/src/main/cpp/llama.cpp/
