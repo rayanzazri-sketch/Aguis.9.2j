@@ -85,11 +85,42 @@ class ApiProvider(private val pr: ApiProfile?) : ModelProvider {
             ApiType.ANTHROPIC -> { url = "$base/v1/messages"; headers = mapOf("x-api-key" to p.apiKey, "anthropic-version" to "2023-06-01")
                 body.put("model", p.model).put("max_tokens", 4096).put("stream", true).put("messages", msgs(rest, ApiType.ANTHROPIC))
                 if (sys.isNotBlank()) body.put("system", sys) }
-            ApiType.GEMINI -> { url = "$base/v1beta/models/${p.model}:streamGenerateContent?alt=sse"; headers = mapOf("x-goog-api-key" to p.apiKey)
-                body.put("contents", JSONArray().also { a -> rest.forEach { a.put(JSONObject().put("role", if (it.role == "assistant") "model" else "user")
-                    .put("parts", JSONArray().also { pa -> pa.put(JSONObject().put("text", it.content))
-                        it.media.forEach { md -> pa.put(JSONObject().put("inlineData", JSONObject().put("mimeType", md.mime).put("data", md.b64))) } }))) } })
-                if (sys.isNotBlank()) body.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys)))) }
+            ApiType.GEMINI -> {
+                url = "$base/v1beta/models/${p.model}:streamGenerateContent?alt=sse"
+                headers = mapOf("x-goog-api-key" to p.apiKey)
+
+                val contents = JSONArray()
+                rest.forEach { msg ->
+                    val parts = JSONArray()
+                    parts.put(JSONObject().put("text", msg.content))
+                    msg.media.forEach { media ->
+                        parts.put(
+                            JSONObject().put(
+                                "inlineData",
+                                JSONObject()
+                                    .put("mimeType", media.mime)
+                                    .put("data", media.b64)
+                            )
+                        )
+                    }
+                    contents.put(
+                        JSONObject()
+                            .put("role", if (msg.role == "assistant") "model" else "user")
+                            .put("parts", parts)
+                    )
+                }
+                body.put("contents", contents)
+
+                if (sys.isNotBlank()) {
+                    body.put(
+                        "systemInstruction",
+                        JSONObject().put(
+                            "parts",
+                            JSONArray().put(JSONObject().put("text", sys))
+                        )
+                    )
+                }
+            }
         }
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
